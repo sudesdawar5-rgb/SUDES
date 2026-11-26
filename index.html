@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061326">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 35%,#12345b,#061326 58%,#020711);color:#dff7ff;font-family:Arial,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:min(760px,100%);padding:28px 18px;display:flex;flex-direction:column;align-items:center}
+h1{letter-spacing:8px;color:#8deaff;font-size:clamp(27px,6vw,42px);margin:12px 0 4px;text-shadow:0 0 18px #24cfff}
+.sub{color:#8aaec4;font-size:13px;letter-spacing:2px}
+.orb{margin:32px auto 22px;width:210px;height:210px;border-radius:50%;border:2px solid #54dfff;box-shadow:0 0 20px #0bcaff, inset 0 0 30px #0bcaff55;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#1b7397 0,#092b4c 48%,#041326 72%)}
+.orb:before,.orb:after{content:"";position:absolute;border:1px solid #50dfff88;border-radius:50%;inset:13px;animation:spin 12s linear infinite}
+.orb:after{inset:-12px;border-style:dashed;animation:spin 22s linear infinite reverse}
+.core{font-size:48px;color:#b9f7ff;text-shadow:0 0 20px #39dfff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{min-height:24px;color:#83dff5;margin-bottom:14px;text-align:center}
+.controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+button,select{background:#0d2d4b;border:1px solid #42cfff;color:#dffaff;border-radius:14px;padding:13px 18px;font-size:15px}
+button:active{background:#17618a}button.primary{background:#087da5;box-shadow:0 0 18px #10bde955}
+.panel{width:100%;margin-top:26px;border:1px solid #1e6587;background:#061a2dcc;border-radius:18px;padding:16px;min-height:150px}
+#log{white-space:pre-wrap;line-height:1.5;color:#c9efff;max-height:230px;overflow:auto}
+.note{font-size:12px;color:#8ba9bc;line-height:1.5;margin-top:18px;text-align:center}
+</style>
+</head>
+<body><main>
+<h1>JARVIS</h1><div class="sub">PERSONAL VOICE ASSISTANT • DEMO</div>
+<div class="orb"><div class="core">◉</div></div>
+<div class="status" id="status">नमस्ते! माइक दबाकर मुझसे बात करें।</div>
+<div class="controls">
+<button class="primary" id="listen">🎙️ बोलें</button>
+<button id="stop">■ रोकें</button>
+<select id="lang" aria-label="भाषा"><option value="hi-IN">हिंदी</option><option value="ur-PK">اردو</option><option value="en-US">English</option></select>
+</div>
+<section class="panel"><div id="log">JARVIS: नमस्ते! मैं आपका Jarvis डेमो हूँ। अभी मैं कुछ बुनियादी सवालों और कमांड का जवाब दे सकता हूँ।</div></section>
+<div class="note">यह शुरुआती डेमो है: आवाज़ सुनने और बोलने के लिए आपके ब्राउज़र की सुविधाएँ इस्तेमाल होती हैं। असली ChatGPT-जैसी समझ और जवाब जोड़ने के लिए सुरक्षित AI सर्वर/API कनेक्शन चाहिए। अपनी API key किसी के साथ साझा न करें। Chrome में खोलें और माइक्रोफोन की अनुमति दें।</div>
+</main>
+<script>
+const statusEl=document.getElementById('status'), log=document.getElementById('log'), lang=document.getElementById('lang');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec;
+function say(t){if(!('speechSynthesis'in window)){statusEl.textContent='इस ब्राउज़र में आवाज़ उपलब्ध नहीं है।';return}
+ speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=lang.value;speechSynthesis.speak(u)}
+function reply(q){
+ const s=q.toLowerCase(); let a;
+ if(/नमस्ते|सलाम|السلام|hello|hi\b/.test(s)) a='वालेकुम अस्सलाम! बताइए, मैं आपकी क्या मदद करूँ?';
+ else if(/नाम|who are you|تم کون/.test(s)) a='मेरा नाम जार्विस है। मैं आपका वॉइस असिस्टेंट डेमो हूँ।';
+ else if(/समय|टाइम|وقت|time/.test(s)) a='अभी आपके फोन का समय ' + new Date().toLocaleTimeString() + ' है।';
+ else if(/तारीख|date|آج تاریخ/.test(s)) a='आज की तारीख ' + new Date().toLocaleDateString() + ' है।';
+ else if(/धन्यवाद|शुक्रिया|شکریہ|thank/.test(s)) a='आपका स्वागत है।';
+ else a='मैंने आपकी बात सुनी: "'+q+'". इस डेमो में अभी सीमित जवाब हैं। पूरी AI बातचीत के लिए AI कनेक्शन जोड़ना होगा।';
+ log.textContent+='\\n\\nआप: '+q+'\\nJARVIS: '+a;log.scrollTop=log.scrollHeight;say(a);
+}
+document.getElementById('listen').onclick=()=>{
+ if(!SR){statusEl.textContent='आपके ब्राउज़र में speech recognition नहीं है। Android Chrome में कोशिश करें।';return}
+ rec=new SR();rec.lang=lang.value;rec.interimResults=false;rec.maxAlternatives=1;
+ rec.onstart=()=>statusEl.textContent='सुन रहा हूँ…';
+ rec.onerror=e=>statusEl.textContent='माइक समस्या: '+e.error+' (माइक्रोफोन अनुमति जाँचें)';
+ rec.onend=()=>{if(statusEl.textContent==='सुन रहा हूँ…')statusEl.textContent='फिर से बोलने के लिए माइक दबाएँ।'};
+ rec.onresult=e=>{let q=e.results[0][0].transcript;statusEl.textContent='आपकी बात समझने की कोशिश कर रहा हूँ…';reply(q);statusEl.textContent='जवाब दे दिया। फिर बोलने के लिए माइक दबाएँ।'};
+ rec.start();
+};
+document.getElementById('stop').onclick=()=>{if(rec)rec.stop();speechSynthesis.cancel();statusEl.textContent='रोक दिया गया।'};
+</script></body></html>
